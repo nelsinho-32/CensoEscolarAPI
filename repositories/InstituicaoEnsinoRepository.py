@@ -1,200 +1,220 @@
-from psycopg2 import Error as DatabaseError
+from sqlalchemy import select, func, case, or_
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import joinedload
 
-from helpers.database import get_connection
+from helpers.database import db
 from models.instituicaoensino import InstituicaoEnsino
+from models.curso import CursoTecnico
 from models.instituicaocurso import InstituicaoCurso
+
+CAMPOS_EDITAVEIS = (
+    "no_entidade", "co_entidade", "no_uf", "sg_uf", "co_uf", "no_municipio",
+    "co_municipio", "nu_ano_censo", "qt_mat_bas", "qt_mat_inf", "qt_mat_fund",
+    "qt_mat_med", "qt_mat_prof", "qt_mat_eja", "qt_mat_esp",
+    "in_internet", "in_biblioteca", "in_laboratorio_informatica",
+    "in_quadra_esportes", "in_acessibilidade_inexistente",
+    "in_agua_potavel", "in_esgoto_inexistente"
+)
 
 
 class InstituicaoEnsinoRepository():
 
-    def row_to_instituicao(self, row):
-        return InstituicaoEnsino(
-            id=row[0],
-            no_entidade=row[1],
-            co_entidade=row[2],
-            no_uf=row[3],
-            sg_uf=row[4],
-            co_uf=row[5],
-            no_municipio=row[6],
-            co_municipio=row[7],
-            nu_ano_censo=row[8],
-            qt_mat_bas=row[9],
-            qt_mat_inf=row[10],
-            qt_mat_fund=row[11],
-            qt_mat_med=row[12],
-            qt_mat_prof=row[13],
-            qt_mat_eja=row[14],
-            qt_mat_esp=row[15],
-            created=row[16]
-        )
-
-    def row_to_instituicao_curso(self, row):
-        return InstituicaoCurso(
-            id=row[0],
-            instituicao_ensino_id=row[1],
-            curso_id=row[2],
-            co_curso=row[3],
-            nome=row[4],
-            codigo_area=row[5],
-            nome_area=row[6],
-            ano_censo=row[7],
-            quantidade_cursos=row[8],
-            quantidade_matriculas=row[9]
-        )
-
     def getInstituicoes(self, limit, offset):
-        connection = get_connection()
-        try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at AS created
-                FROM tb_instituicao_ensino
-                WHERE deleted_at IS NULL
-                ORDER BY id
-                LIMIT %s OFFSET %s
-            """, (limit, offset))
-            rows = cursor.fetchall()
-
-            return [self.row_to_instituicao(row) for row in rows]
-        except DatabaseError:
-            connection.rollback()
-            raise
+        stmt = (
+            select(InstituicaoEnsino)
+            .where(InstituicaoEnsino.deleted_at.is_(None))
+            .order_by(InstituicaoEnsino.id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return db.session.scalars(stmt).all()
 
     def countInstituicoes(self):
-        connection = get_connection()
-        try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                SELECT COUNT(id)
-                FROM tb_instituicao_ensino
-                WHERE deleted_at IS NULL
-            """)
-            return cursor.fetchone()[0]
-        except DatabaseError:
-            connection.rollback()
-            raise
+        stmt = (
+            select(func.count(InstituicaoEnsino.id))
+            .where(InstituicaoEnsino.deleted_at.is_(None))
+        )
+        return db.session.scalar(stmt)
 
     def getInstituicao(self, id):
-        connection = get_connection()
-        try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at AS created
-                FROM tb_instituicao_ensino
-                WHERE id = %s AND deleted_at IS NULL
-            """, (id,))
-            row = cursor.fetchone()
-
-            if row is None:
-                return None
-
-            return self.row_to_instituicao(row)
-        except DatabaseError:
-            connection.rollback()
-            raise
+        stmt = (
+            select(InstituicaoEnsino)
+            .where(InstituicaoEnsino.id == id, InstituicaoEnsino.deleted_at.is_(None))
+        )
+        return db.session.scalars(stmt).first()
 
     def getInstituicaoByCodigo(self, co_entidade):
-        connection = get_connection()
-        try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at AS created
-                FROM tb_instituicao_ensino
-                WHERE co_entidade = %s AND deleted_at IS NULL
-            """, (str(co_entidade),))
-            row = cursor.fetchone()
-
-            if row is None:
-                return None
-
-            return self.row_to_instituicao(row)
-        except DatabaseError:
-            connection.rollback()
-            raise
+        stmt = (
+            select(InstituicaoEnsino)
+            .where(InstituicaoEnsino.co_entidade == str(co_entidade), InstituicaoEnsino.deleted_at.is_(None))
+        )
+        return db.session.scalars(stmt).first()
 
     def inserirInstituicao(self, data):
-        connection = get_connection()
         try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                INSERT INTO tb_instituicao_ensino (no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                RETURNING id, created_at
-            """, (
-                data["no_entidade"], data["co_entidade"], data["no_uf"], data["sg_uf"], data[
-                    "co_uf"], data["no_municipio"], data["co_municipio"], data["nu_ano_censo"],
-                data["qt_mat_bas"], data["qt_mat_inf"], data["qt_mat_fund"], data[
-                    "qt_mat_med"], data["qt_mat_prof"], data["qt_mat_eja"], data["qt_mat_esp"]
-            ))
-            resultset = cursor.fetchone()
-
-            connection.commit()
-
-            return InstituicaoEnsino(**data, id=resultset[0], created=resultset[1])
-        except DatabaseError:
-            connection.rollback()
+            instituicao = InstituicaoEnsino(**data)
+            db.session.add(instituicao)
+            db.session.commit()
+            return instituicao
+        except SQLAlchemyError:
+            db.session.rollback()
             raise
 
     def atualizarInstituicao(self, id, data):
-        connection = get_connection()
         try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                UPDATE tb_instituicao_ensino
-                SET no_entidade = %s, co_entidade = %s, no_uf = %s, sg_uf = %s, co_uf = %s, no_municipio = %s, co_municipio = %s, nu_ano_censo = %s, qt_mat_bas = %s, qt_mat_inf = %s, qt_mat_fund = %s, qt_mat_med = %s, qt_mat_prof = %s, qt_mat_eja = %s, qt_mat_esp = %s
-                WHERE id = %s AND deleted_at IS NULL
-            """, (
-                data["no_entidade"], data["co_entidade"], data["no_uf"], data["sg_uf"], data[
-                    "co_uf"], data["no_municipio"], data["co_municipio"], data["nu_ano_censo"],
-                data["qt_mat_bas"], data["qt_mat_inf"], data["qt_mat_fund"], data[
-                    "qt_mat_med"], data["qt_mat_prof"], data["qt_mat_eja"], data["qt_mat_esp"], id
-            ))
-            atualizada = cursor.rowcount > 0
-
-            if not atualizada:
-                connection.rollback()
+            instituicao = self.getInstituicao(id)
+            if instituicao is None:
                 return None
 
-            connection.commit()
+            for campo in CAMPOS_EDITAVEIS:
+                if campo in data:
+                    setattr(instituicao, campo, data[campo])
 
-            return self.getInstituicao(id)
-        except DatabaseError:
-            connection.rollback()
+            db.session.commit()
+            return instituicao
+        except SQLAlchemyError:
+            db.session.rollback()
             raise
 
     def softDeleteInstituicao(self, id):
-        connection = get_connection()
         try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                UPDATE tb_instituicao_ensino
-                SET deleted_at = CURRENT_TIMESTAMP
-                WHERE id = %s AND deleted_at IS NULL
-            """, (id,))
-            removida = cursor.rowcount > 0
+            instituicao = self.getInstituicao(id)
+            if instituicao is None:
+                return False
 
-            connection.commit()
-
-            return removida
-        except DatabaseError:
-            connection.rollback()
+            instituicao.deleted_at = func.current_timestamp()
+            db.session.commit()
+            return True
+        except SQLAlchemyError:
+            db.session.rollback()
             raise
 
-    def getCursosByInstituicaoEnsino(self, instituicao_ensino_id):
-        connection = get_connection()
-        try:
-            cursor = connection.cursor()
-            cursor.execute("""
-                SELECT ic.id, ic.instituicao_ensino_id, ic.curso_id, ct.co_curso, ct.nome, ct.codigo_area, ct.nome_area, ic.ano_censo, ic.quantidade_cursos, ic.quantidade_matriculas
-                FROM tb_instituicao_curso ic
-                INNER JOIN tb_curso_tecnico ct ON ct.id = ic.curso_id
-                INNER JOIN tb_instituicao_ensino ie ON ie.id = ic.instituicao_ensino_id
-                WHERE ic.instituicao_ensino_id = %s AND ie.deleted_at IS NULL
-                ORDER BY ct.nome
-            """, (instituicao_ensino_id,))
-            rows = cursor.fetchall()
+    def getIndicadoresPorUf(self, co_uf):
+        stmt = (
+            select(
+                func.count(InstituicaoEnsino.id).label("qt_instituicao_ensino"),
+                func.coalesce(func.sum(case((InstituicaoEnsino.in_internet == 1, 1), else_=0)), 0).label("qt_internet"),
+                func.coalesce(func.sum(case((InstituicaoEnsino.in_biblioteca == 1, 1), else_=0)), 0).label("qt_biblioteca"),
+                func.coalesce(func.sum(case((InstituicaoEnsino.in_laboratorio_informatica == 1, 1), else_=0)), 0).label("qt_lab_informatica"),
+                func.coalesce(func.sum(case((InstituicaoEnsino.in_quadra_esportes == 1, 1), else_=0)), 0).label("qt_quadra"),
+                func.coalesce(func.sum(case((InstituicaoEnsino.in_acessibilidade_inexistente == 0, 1), else_=0)), 0).label("qt_acessibilidade"),
+                func.coalesce(func.sum(case((InstituicaoEnsino.in_agua_potavel == 1, 1), else_=0)), 0).label("qt_agua_potavel"),
+                func.coalesce(func.sum(case((InstituicaoEnsino.in_esgoto_inexistente == 0, 1), else_=0)), 0).label("qt_esgoto"),
+            )
+            .where(InstituicaoEnsino.co_uf == co_uf, InstituicaoEnsino.deleted_at.is_(None))
+        )
+        row = db.session.execute(stmt).one()
+        return {
+            "qt_instituicao_ensino": int(row.qt_instituicao_ensino or 0),
+            "qt_internet": int(row.qt_internet or 0),
+            "qt_biblioteca": int(row.qt_biblioteca or 0),
+            "qt_lab_informatica": int(row.qt_lab_informatica or 0),
+            "qt_quadra": int(row.qt_quadra or 0),
+            "qt_acessibilidade": int(row.qt_acessibilidade or 0),
+            "qt_agua_potavel": int(row.qt_agua_potavel or 0),
+            "qt_esgoto": int(row.qt_esgoto or 0),
+        }
 
-            return [self.row_to_instituicao_curso(row) for row in rows]
-        except DatabaseError:
-            connection.rollback()
+    def getCursosByInstituicaoEnsino(self, instituicao_ensino_id):
+        stmt = (
+            select(InstituicaoCurso)
+            .options(joinedload(InstituicaoCurso.curso))
+            .join(InstituicaoCurso.curso)
+            .where(InstituicaoCurso.instituicao_ensino_id == instituicao_ensino_id)
+            .order_by(CursoTecnico.nome)
+        )
+        return db.session.scalars(stmt).all()
+
+    def getCursoByInstituicaoEnsino(self, instituicao_ensino_id, id_curso):
+        stmt = (
+            select(InstituicaoCurso)
+            .options(joinedload(InstituicaoCurso.curso))
+            .join(InstituicaoCurso.curso)
+            .where(
+                InstituicaoCurso.instituicao_ensino_id == instituicao_ensino_id,
+                or_(
+                    InstituicaoCurso.id == id_curso,
+                    InstituicaoCurso.curso_id == id_curso,
+                    CursoTecnico.co_curso == id_curso
+                )
+            )
+        )
+        return db.session.scalars(stmt).first()
+
+    def inserirCursoInstituicao(self, instituicao_ensino_id, data):
+        try:
+            stmt_curso = select(CursoTecnico).where(CursoTecnico.co_curso == data["co_curso"])
+            curso = db.session.scalars(stmt_curso).first()
+            if curso is None:
+                curso = CursoTecnico(
+                    co_curso=data["co_curso"],
+                    nome=data["nome"],
+                    codigo_area=data.get("codigo_area"),
+                    nome_area=data.get("nome_area")
+                )
+                db.session.add(curso)
+                db.session.flush()
+
+            vinculo = InstituicaoCurso(
+                instituicao_ensino_id=instituicao_ensino_id,
+                curso_id=curso.id,
+                ano_censo=data["ano_censo"],
+                quantidade_cursos=data.get("quantidade_cursos", 0),
+                quantidade_matriculas=data.get("quantidade_matriculas", 0)
+            )
+            db.session.add(vinculo)
+            db.session.commit()
+            db.session.refresh(vinculo)
+            return vinculo
+        except SQLAlchemyError:
+            db.session.rollback()
+            raise
+
+    def atualizarCursoInstituicao(self, instituicao_ensino_id, id_curso, data):
+        try:
+            vinculo = self.getCursoByInstituicaoEnsino(instituicao_ensino_id, id_curso)
+            if vinculo is None:
+                return None
+
+            if vinculo.curso.co_curso != data["co_curso"]:
+                stmt_curso = select(CursoTecnico).where(CursoTecnico.co_curso == data["co_curso"])
+                curso = db.session.scalars(stmt_curso).first()
+                if curso is None:
+                    curso = CursoTecnico(
+                        co_curso=data["co_curso"],
+                        nome=data["nome"],
+                        codigo_area=data.get("codigo_area"),
+                        nome_area=data.get("nome_area")
+                    )
+                    db.session.add(curso)
+                    db.session.flush()
+                vinculo.curso_id = curso.id
+                vinculo.curso = curso
+            else:
+                vinculo.curso.nome = data["nome"]
+                vinculo.curso.codigo_area = data.get("codigo_area")
+                vinculo.curso.nome_area = data.get("nome_area")
+
+            vinculo.ano_censo = data["ano_censo"]
+            vinculo.quantidade_cursos = data.get("quantidade_cursos", 0)
+            vinculo.quantidade_matriculas = data.get("quantidade_matriculas", 0)
+
+            db.session.commit()
+            db.session.refresh(vinculo)
+            return vinculo
+        except SQLAlchemyError:
+            db.session.rollback()
+            raise
+
+    def removerCursoInstituicao(self, instituicao_ensino_id, id_curso):
+        try:
+            vinculo = self.getCursoByInstituicaoEnsino(instituicao_ensino_id, id_curso)
+            if vinculo is None:
+                return False
+
+            db.session.delete(vinculo)
+            db.session.commit()
+            return True
+        except SQLAlchemyError:
+            db.session.rollback()
             raise

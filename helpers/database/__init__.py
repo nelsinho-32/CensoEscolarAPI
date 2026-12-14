@@ -1,5 +1,5 @@
-import psycopg2
-from flask import g
+from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
 
 from helpers.application import app
 from helpers.enviroment import enviroment
@@ -10,22 +10,18 @@ DATABASE_PORT = enviroment.get("DB_PORT", "5435")
 DATABASE_USER = enviroment.get("DB_USER", "postgres")
 DATABASE_PASSWORD = enviroment.get("DB_PASSWORD", "123456")
 
+DATABASE_URI = enviroment.get(
+    "SQLALCHEMY_DATABASE_URI",
+    f"postgresql://{DATABASE_USER}:{DATABASE_PASSWORD}@{DATABASE_HOST}:{DATABASE_PORT}/{DATABASE_NAME}"
+)
 
-def get_connection():
-    conn = getattr(g, '_database', None)
-    if conn is None or conn.closed:
-        conn = g._database = psycopg2.connect(
-            database=DATABASE_NAME,
-            user=DATABASE_USER,
-            password=DATABASE_PASSWORD,
-            host=DATABASE_HOST,
-            port=DATABASE_PORT
-        )
-    return conn
+app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URI
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
 
-@app.teardown_appcontext
-def close_connection(exception):
-    conn = getattr(g, '_database', None)
-    if conn is not None and not conn.closed:
-        conn.close()
+class Base(DeclarativeBase):
+    pass
+
+
+db = SQLAlchemy(model_class=Base)
+db.init_app(app)

@@ -1,15 +1,16 @@
 from flask import request
-from psycopg2 import Error as DatabaseError
+from sqlalchemy.exc import SQLAlchemyError as DatabaseError
 from marshmallow import ValidationError
 from flask_restful import Resource
 
-from models.instituicaoensino import InstituicaoEnsinoSchema
+from models.instituicaoensino import InstituicaoEnsinoSchema, IndicadoresQuerySchema
 from models.paginacao import PaginacaoSchema
 from services.InstituicaoEnsinoService import InstituicaoEnsinoService
 from helpers.logger import logger
 
 instituicaoEnsinoSchema = InstituicaoEnsinoSchema()
 instituicoesEnsinoSchema = InstituicaoEnsinoSchema(many=True)
+indicadoresQuerySchema = IndicadoresQuerySchema()
 paginacaoSchema = PaginacaoSchema()
 
 
@@ -87,5 +88,19 @@ class InstituicaoResource(Resource):
 
             return "", 204
 
+        except DatabaseError:
+            return {"mensagem": "Problema ao estabelecer a conexão"}, 500
+
+
+class InstituicoesIndicadoresResource(Resource):
+    def get(self):
+        try:
+            params = indicadoresQuerySchema.load(request.args)
+            co_uf = params["co_uf"]
+            logger.info(f"Consultando indicadores de infraestrutura para UF {co_uf}")
+            indicadores = InstituicaoEnsinoService().get_indicadores_por_uf(co_uf)
+            return indicadores, 200
+        except ValidationError as err:
+            return {"erro": "Parâmetros inválidos", "campos": err.messages}, 400
         except DatabaseError:
             return {"mensagem": "Problema ao estabelecer a conexão"}, 500

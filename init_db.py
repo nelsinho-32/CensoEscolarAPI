@@ -1,131 +1,153 @@
 import os
-import psycopg2
+from sqlalchemy import select, func
+from sqlalchemy.exc import SQLAlchemyError
 
 from helpers.application import app
-from helpers.database import get_connection
+from helpers.database import db
 from helpers.file.json import read
+from models.uf import Uf
+from models.municipio import Municipio
+from models.instituicaoensino import InstituicaoEnsino
+from models.curso import CursoTecnico
+from models.instituicaocurso import InstituicaoCurso
+from models.usuario import Usuario
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SCHEMA_PATH = os.path.join(BASE_DIR, "schema.sql")
-
-COLUNAS_INSTITUICAO = [
-    "no_entidade", "co_entidade", "no_uf", "sg_uf", "co_uf", "no_municipio", "co_municipio", "nu_ano_censo",
-    "qt_mat_bas", "qt_mat_inf", "qt_mat_fund", "qt_mat_med", "qt_mat_prof", "qt_mat_eja", "qt_mat_esp"
-]
+UF_MUNICIPIO_SQL = os.path.join(BASE_DIR, "dataset", "uf_municipio_ibge.sql")
 
 
-def criar_tabelas(connection):
-    with open(SCHEMA_PATH, encoding="utf-8") as file, connection.cursor() as cursor:
-        cursor.execute(file.read())
+def popular_uf_municipio():
+    total_ufs = db.session.scalar(select(func.count(Uf.id)))
+    if total_ufs and total_ufs > 0:
+        return
+
+    if os.path.exists(UF_MUNICIPIO_SQL):
+        with open(UF_MUNICIPIO_SQL, encoding="utf-8") as file:
+            sql_content = file.read()
+        raw_conn = db.engine.raw_connection()
+        try:
+            with raw_conn.cursor() as cursor:
+                cursor.execute(sql_content)
+            raw_conn.commit()
+        finally:
+            raw_conn.close()
 
 
-def popular_instituicoes(connection):
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT COUNT(*) FROM tb_instituicao_ensino")
-        if cursor.fetchone()[0] > 0:
-            return
+def popular_instituicoes():
+    total = db.session.scalar(select(func.count(InstituicaoEnsino.id)))
+    if total and total > 0:
+        return
 
-        instituicoes = read("instituicoes.json") or []
-        registros = [
-            tuple(str(i[c]) if c == "co_entidade" else i[c] for c in COLUNAS_INSTITUICAO)
-            for i in instituicoes
-        ]
+    instituicoes = read("instituicoes.json") or []
+    for item in instituicoes:
+        ie = InstituicaoEnsino(
+            no_entidade=item["no_entidade"],
+            co_entidade=str(item["co_entidade"]),
+            no_uf=item["no_uf"],
+            sg_uf=item["sg_uf"],
+            co_uf=int(item["co_uf"]),
+            no_municipio=item["no_municipio"],
+            co_municipio=int(item["co_municipio"]),
+            nu_ano_censo=int(item["nu_ano_censo"]),
+            qt_mat_bas=int(item["qt_mat_bas"]),
+            qt_mat_inf=int(item["qt_mat_inf"]),
+            qt_mat_fund=int(item["qt_mat_fund"]),
+            qt_mat_med=int(item["qt_mat_med"]),
+            qt_mat_prof=int(item["qt_mat_prof"]),
+            qt_mat_eja=int(item["qt_mat_eja"]),
+            qt_mat_esp=int(item["qt_mat_esp"]),
+            in_internet=item.get("in_internet"),
+            in_biblioteca=item.get("in_biblioteca"),
+            in_laboratorio_informatica=item.get("in_laboratorio_informatica"),
+            in_quadra_esportes=item.get("in_quadra_esportes"),
+            in_acessibilidade_inexistente=item.get("in_acessibilidade_inexistente"),
+            in_agua_potavel=item.get("in_agua_potavel"),
+            in_esgoto_inexistente=item.get("in_esgoto_inexistente"),
+        )
+        db.session.add(ie)
+    db.session.commit()
+    print(f"{len(instituicoes)} instituições inseridas.")
 
-        if registros:
-            cursor.executemany(f"""
-                INSERT INTO tb_instituicao_ensino ({", ".join(COLUNAS_INSTITUICAO)})
-                VALUES ({", ".join(["%s"] * len(COLUNAS_INSTITUICAO))})
-                ON CONFLICT (co_entidade) DO NOTHING
-            """, registros)
-        print(f"{len(registros)} instituições inseridas.")
 
+def popular_cursos():
+    total = db.session.scalar(select(func.count(InstituicaoCurso.id)))
+    if total and total > 0:
+        return
 
-def popular_cursos(connection):
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT COUNT(*) FROM tb_instituicao_curso")
-        if cursor.fetchone()[0] > 0:
-            return
+    cursos = read("cursos.json") or []
+    if not cursos:
+        return
 
-        cursos = read("cursos.json") or []
-        if not cursos:
-            return
+    mapa_ie = {
+        ie.co_entidade: ie.id
+        for ie in db.session.scalars(select(InstituicaoEnsino)).all()
+    }
+    mapa_curso = {
+        c.co_curso: c.id
+        for c in db.session.scalars(select(CursoTecnico)).all()
+    }
 
-        cursos_unicos = {}
-        for item in cursos:
-            cursos_unicos[int(item["co_curso"])] = (
-                int(item["co_curso"]),
-                item["nome"],
-                item.get("codigo_area"),
-                item.get("nome_area")
+    for item in cursos:
+        co_curso = int(item["co_curso"])
+        if co_curso not in mapa_curso:
+            curso = CursoTecnico(
+                co_curso=co_curso,
+                nome=item["nome"],
+                codigo_area=item.get("codigo_area"),
+                nome_area=item.get("nome_area")
             )
+            db.session.add(curso)
+            db.session.flush()
+            mapa_curso[co_curso] = curso.id
 
-        cursor.executemany("""
-            INSERT INTO tb_curso_tecnico (co_curso, nome, codigo_area, nome_area)
-            VALUES (%s, %s, %s, %s)
-            ON CONFLICT (co_curso) DO NOTHING
-        """, list(cursos_unicos.values()))
+    inseridos = 0
+    for item in cursos:
+        ie_id = mapa_ie.get(str(item["co_entidade"]))
+        curso_id = mapa_curso.get(int(item["co_curso"]))
+        if ie_id and curso_id:
+            vinculo = InstituicaoCurso(
+                instituicao_ensino_id=ie_id,
+                curso_id=curso_id,
+                ano_censo=int(item["ano_censo"]),
+                quantidade_cursos=int(item.get("quantidade_cursos", 0)),
+                quantidade_matriculas=int(item.get("quantidade_matriculas", 0))
+            )
+            db.session.add(vinculo)
+            inseridos += 1
 
-        cursor.execute("SELECT co_entidade, id FROM tb_instituicao_ensino")
-        mapa_ie = {str(row[0]): row[1] for row in cursor.fetchall()}
-
-        cursor.execute("SELECT co_curso, id FROM tb_curso_tecnico")
-        mapa_curso = {int(row[0]): row[1] for row in cursor.fetchall()}
-
-        vinculos = []
-        for item in cursos:
-            ie_id = mapa_ie.get(str(item["co_entidade"]))
-            curso_id = mapa_curso.get(int(item["co_curso"]))
-            if ie_id and curso_id:
-                vinculos.append((
-                    ie_id,
-                    curso_id,
-                    int(item["ano_censo"]),
-                    int(item.get("quantidade_cursos", 0)),
-                    int(item.get("quantidade_matriculas", 0))
-                ))
-
-        if vinculos:
-            cursor.executemany("""
-                INSERT INTO tb_instituicao_curso (instituicao_ensino_id, curso_id, ano_censo, quantidade_cursos, quantidade_matriculas)
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (instituicao_ensino_id, curso_id, ano_censo) DO NOTHING
-            """, vinculos)
-        print(f"{len(vinculos)} vínculos de cursos inseridos.")
+    db.session.commit()
+    print(f"{inseridos} vínculos de cursos inseridos.")
 
 
-def popular_usuarios(connection):
-    with connection.cursor() as cursor:
-        cursor.execute("SELECT COUNT(*) FROM tb_usuario")
-        if cursor.fetchone()[0] > 0:
-            return
+def popular_usuarios():
+    total = db.session.scalar(select(func.count(Usuario.id)))
+    if total and total > 0:
+        return
 
-        usuarios = read("usuarios.json") or []
-        registros = [
-            (u["nome"], u["cpf"], u.get("nascimento"), u.get("email"))
-            for u in usuarios
-        ]
-
-        if registros:
-            cursor.executemany("""
-                INSERT INTO tb_usuario (nome, cpf, nascimento, email)
-                VALUES (%s, %s, %s, %s)
-                ON CONFLICT (cpf) DO NOTHING
-            """, registros)
-        print(f"{len(registros)} usuários inseridos.")
+    usuarios = read("usuarios.json") or []
+    for item in usuarios:
+        usuario = Usuario(
+            nome=item["nome"],
+            cpf=item["cpf"],
+            nascimento=item.get("nascimento"),
+            email=item.get("email")
+        )
+        db.session.add(usuario)
+    db.session.commit()
+    print(f"{len(usuarios)} usuários inseridos.")
 
 
 def main():
     with app.app_context():
-        connection = get_connection()
         try:
-            criar_tabelas(connection)
-            popular_instituicoes(connection)
-            popular_cursos(connection)
-            popular_usuarios(connection)
-            connection.commit()
-        except psycopg2.Error as e:
-            connection.rollback()
-            print(f"O PostgreSQL lançou uma exceção: {str(e)}")
+            db.create_all()
+            popular_uf_municipio()
+            popular_instituicoes()
+            popular_cursos()
+            popular_usuarios()
+        except SQLAlchemyError as e:
+            db.session.rollback()
+            print(f"Erro ao inicializar banco de dados: {str(e)}")
 
 
 if __name__ == "__main__":
