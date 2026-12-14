@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import select, func
+from sqlalchemy import select, func, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from helpers.application import app
@@ -15,9 +15,28 @@ from models.usuario import Usuario
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 UF_MUNICIPIO_SQL = os.path.join(BASE_DIR, "dataset", "uf_municipio_ibge.sql")
 
+COLUNAS_INFRAESTRUTURA = (
+    "in_internet",
+    "in_biblioteca",
+    "in_laboratorio_informatica",
+    "in_quadra_esportes",
+    "in_acessibilidade_inexistente",
+    "in_agua_potavel",
+    "in_esgoto_inexistente",
+)
+
+
+def garantir_colunas_infraestrutura():
+    for coluna in COLUNAS_INFRAESTRUTURA:
+        db.session.execute(
+            text(f"ALTER TABLE tb_instituicao_ensino ADD COLUMN IF NOT EXISTS {coluna} SMALLINT NULL")
+        )
+    db.session.commit()
+
 
 def popular_uf_municipio():
     total_ufs = db.session.scalar(select(func.count(Uf.id)))
+    db.session.close()
     if total_ufs and total_ufs > 0:
         return
 
@@ -31,14 +50,27 @@ def popular_uf_municipio():
             raw_conn.commit()
         finally:
             raw_conn.close()
+        print("Tabelas tb_uf e tb_municipio populadas.")
 
 
 def popular_instituicoes():
+    instituicoes = read("instituicoes.json") or []
     total = db.session.scalar(select(func.count(InstituicaoEnsino.id)))
     if total and total > 0:
+        mapa_json = {str(item["co_entidade"]): item for item in instituicoes}
+        existentes = db.session.scalars(select(InstituicaoEnsino)).all()
+        atualizadas = 0
+        for ie in existentes:
+            item = mapa_json.get(ie.co_entidade)
+            if item and ie.in_internet is None:
+                for coluna in COLUNAS_INFRAESTRUTURA:
+                    setattr(ie, coluna, item.get(coluna))
+                atualizadas += 1
+        if atualizadas > 0:
+            db.session.commit()
+            print(f"{atualizadas} instituições atualizadas com indicadores de infraestrutura.")
         return
 
-    instituicoes = read("instituicoes.json") or []
     for item in instituicoes:
         ie = InstituicaoEnsino(
             no_entidade=item["no_entidade"],
@@ -141,6 +173,7 @@ def main():
     with app.app_context():
         try:
             db.create_all()
+            garantir_colunas_infraestrutura()
             popular_uf_municipio()
             popular_instituicoes()
             popular_cursos()
