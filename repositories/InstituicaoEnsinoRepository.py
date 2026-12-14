@@ -1,10 +1,8 @@
-from psycopg2 import OperationalError, Error
+from psycopg2 import Error as DatabaseError
 
 from helpers.database import get_connection
-from helpers.file.json import read, write
 from models.instituicaoensino import InstituicaoEnsino
-
-ARQUIVO_JSON = "instituicoes.json"
+from models.instituicaocurso import InstituicaoCurso
 
 
 class InstituicaoEnsinoRepository():
@@ -30,36 +28,58 @@ class InstituicaoEnsinoRepository():
             created=row[16]
         )
 
-    def getInstituicoes(self, page=1, limit=100):
+    def row_to_instituicao_curso(self, row):
+        return InstituicaoCurso(
+            id=row[0],
+            instituicao_ensino_id=row[1],
+            curso_id=row[2],
+            co_curso=row[3],
+            nome=row[4],
+            codigo_area=row[5],
+            nome_area=row[6],
+            ano_censo=row[7],
+            quantidade_cursos=row[8],
+            quantidade_matriculas=row[9]
+        )
+
+    def getInstituicoes(self, limit, offset):
         connection = get_connection()
         try:
-            offset = (page - 1) * limit
             cursor = connection.cursor()
             cursor.execute("""
-                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf,
-                    qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at
+                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at AS created
                 FROM tb_instituicao_ensino
                 WHERE deleted_at IS NULL
+                ORDER BY id
                 LIMIT %s OFFSET %s
             """, (limit, offset))
             rows = cursor.fetchall()
 
-            instituicoes = [
-                self.row_to_instituicao(row)
-                for row in rows
-            ]
-        except (OperationalError, Error):
+            return [self.row_to_instituicao(row) for row in rows]
+        except DatabaseError:
             connection.rollback()
             raise
 
-        return instituicoes
+    def countInstituicoes(self):
+        connection = get_connection()
+        try:
+            cursor = connection.cursor()
+            cursor.execute("""
+                SELECT COUNT(id)
+                FROM tb_instituicao_ensino
+                WHERE deleted_at IS NULL
+            """)
+            return cursor.fetchone()[0]
+        except DatabaseError:
+            connection.rollback()
+            raise
 
     def getInstituicao(self, id):
         connection = get_connection()
         try:
             cursor = connection.cursor()
             cursor.execute("""
-                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at
+                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at AS created
                 FROM tb_instituicao_ensino
                 WHERE id = %s AND deleted_at IS NULL
             """, (id,))
@@ -68,15 +88,31 @@ class InstituicaoEnsinoRepository():
             if row is None:
                 return None
 
-            instituicao = self.row_to_instituicao(row)
-
-        except (OperationalError, Error):
+            return self.row_to_instituicao(row)
+        except DatabaseError:
             connection.rollback()
             raise
 
-        return instituicao
+    def getInstituicaoByCodigo(self, co_entidade):
+        connection = get_connection()
+        try:
+            cursor = connection.cursor()
+            cursor.execute("""
+                SELECT id, no_entidade, co_entidade, no_uf, sg_uf, co_uf, no_municipio, co_municipio, nu_ano_censo, qt_mat_bas, qt_mat_inf, qt_mat_fund, qt_mat_med, qt_mat_prof, qt_mat_eja, qt_mat_esp, created_at AS created
+                FROM tb_instituicao_ensino
+                WHERE co_entidade = %s AND deleted_at IS NULL
+            """, (str(co_entidade),))
+            row = cursor.fetchone()
 
-    def createInstituicao(self, data):
+            if row is None:
+                return None
+
+            return self.row_to_instituicao(row)
+        except DatabaseError:
+            connection.rollback()
+            raise
+
+    def inserirInstituicao(self, data):
         connection = get_connection()
         try:
             cursor = connection.cursor()
@@ -85,46 +121,48 @@ class InstituicaoEnsinoRepository():
                 VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 RETURNING id, created_at
             """, (
-                data["no_entidade"], data["co_entidade"], data["no_uf"], data["sg_uf"], data["co_uf"], data["no_municipio"], data["co_municipio"],
-                data["nu_ano_censo"], data["qt_mat_bas"], data["qt_mat_inf"], data["qt_mat_fund"], data["qt_mat_med"], data["qt_mat_prof"], data["qt_mat_eja"], data["qt_mat_esp"]
+                data["no_entidade"], data["co_entidade"], data["no_uf"], data["sg_uf"], data[
+                    "co_uf"], data["no_municipio"], data["co_municipio"], data["nu_ano_censo"],
+                data["qt_mat_bas"], data["qt_mat_inf"], data["qt_mat_fund"], data[
+                    "qt_mat_med"], data["qt_mat_prof"], data["qt_mat_eja"], data["qt_mat_esp"]
             ))
-
             resultset = cursor.fetchone()
-            id = resultset[0]
-            created = resultset[1]
 
             connection.commit()
 
-            return InstituicaoEnsino(**data, id=id, created=created)
-        except (OperationalError, Error):
+            return InstituicaoEnsino(**data, id=resultset[0], created=resultset[1])
+        except DatabaseError:
             connection.rollback()
             raise
 
-    def updateInstituicao(self, id, data):
+    def atualizarInstituicao(self, id, data):
         connection = get_connection()
         try:
             cursor = connection.cursor()
             cursor.execute("""
                 UPDATE tb_instituicao_ensino
-                SET no_entidade = %s, co_entidade = %s, no_uf = %s, sg_uf = %s, co_uf = %s, no_municipio = %s, co_municipio = %s,
-                    nu_ano_censo = %s, qt_mat_bas = %s, qt_mat_inf = %s, qt_mat_fund = %s, qt_mat_med = %s, qt_mat_prof = %s, qt_mat_eja = %s, qt_mat_esp = %s
+                SET no_entidade = %s, co_entidade = %s, no_uf = %s, sg_uf = %s, co_uf = %s, no_municipio = %s, co_municipio = %s, nu_ano_censo = %s, qt_mat_bas = %s, qt_mat_inf = %s, qt_mat_fund = %s, qt_mat_med = %s, qt_mat_prof = %s, qt_mat_eja = %s, qt_mat_esp = %s
                 WHERE id = %s AND deleted_at IS NULL
             """, (
-                data["no_entidade"], data["co_entidade"], data["no_uf"], data["sg_uf"], data["co_uf"], data["no_municipio"], data["co_municipio"],
-                data["nu_ano_censo"], data["qt_mat_bas"], data["qt_mat_inf"], data["qt_mat_fund"], data["qt_mat_med"], data["qt_mat_prof"], data["qt_mat_eja"], data["qt_mat_esp"],
-                id
+                data["no_entidade"], data["co_entidade"], data["no_uf"], data["sg_uf"], data[
+                    "co_uf"], data["no_municipio"], data["co_municipio"], data["nu_ano_censo"],
+                data["qt_mat_bas"], data["qt_mat_inf"], data["qt_mat_fund"], data[
+                    "qt_mat_med"], data["qt_mat_prof"], data["qt_mat_eja"], data["qt_mat_esp"], id
             ))
+            atualizada = cursor.rowcount > 0
 
-            if cursor.rowcount == 0:
+            if not atualizada:
+                connection.rollback()
                 return None
 
             connection.commit()
+
             return self.getInstituicao(id)
-        except (OperationalError, Error):
+        except DatabaseError:
             connection.rollback()
             raise
 
-    def deleteInstituicao(self, id):
+    def softDeleteInstituicao(self, id):
         connection = get_connection()
         try:
             cursor = connection.cursor()
@@ -133,51 +171,30 @@ class InstituicaoEnsinoRepository():
                 SET deleted_at = CURRENT_TIMESTAMP
                 WHERE id = %s AND deleted_at IS NULL
             """, (id,))
-
-            if cursor.rowcount == 0:
-                return False
+            removida = cursor.rowcount > 0
 
             connection.commit()
-            return True
-        except (OperationalError, Error):
+
+            return removida
+        except DatabaseError:
             connection.rollback()
             raise
 
-    def getInstituicoesJson(self):
-        return read(ARQUIVO_JSON)
+    def getCursosByInstituicaoEnsino(self, instituicao_ensino_id):
+        connection = get_connection()
+        try:
+            cursor = connection.cursor()
+            cursor.execute("""
+                SELECT ic.id, ic.instituicao_ensino_id, ic.curso_id, ct.co_curso, ct.nome, ct.codigo_area, ct.nome_area, ic.ano_censo, ic.quantidade_cursos, ic.quantidade_matriculas
+                FROM tb_instituicao_curso ic
+                INNER JOIN tb_curso_tecnico ct ON ct.id = ic.curso_id
+                INNER JOIN tb_instituicao_ensino ie ON ie.id = ic.instituicao_ensino_id
+                WHERE ic.instituicao_ensino_id = %s AND ie.deleted_at IS NULL
+                ORDER BY ct.nome
+            """, (instituicao_ensino_id,))
+            rows = cursor.fetchall()
 
-    def getInstituicaoJson(self, id):
-        dataset = read(ARQUIVO_JSON)
-        for item in dataset:
-            if str(item.get("id")) == str(id):
-                return item
-        return None
-
-    def createInstituicaoJson(self, data):
-        dataset = read(ARQUIVO_JSON)
-        novo_id = 1
-        if len(dataset) > 0:
-            novo_id = max(int(item["id"]) for item in dataset) + 1
-        novo = {"id": str(novo_id), **data}
-        dataset.append(novo)
-        write(ARQUIVO_JSON, dataset)
-        return novo
-
-    def updateInstituicaoJson(self, id, data):
-        dataset = read(ARQUIVO_JSON)
-        for i, item in enumerate(dataset):
-            if str(item.get("id")) == str(id):
-                atualizado = {"id": str(id), **data}
-                dataset[i] = atualizado
-                write(ARQUIVO_JSON, dataset)
-                return atualizado
-        return None
-
-    def deleteInstituicaoJson(self, id):
-        dataset = read(ARQUIVO_JSON)
-        for i, item in enumerate(dataset):
-            if str(item.get("id")) == str(id):
-                dataset.pop(i)
-                write(ARQUIVO_JSON, dataset)
-                return True
-        return False
+            return [self.row_to_instituicao_curso(row) for row in rows]
+        except DatabaseError:
+            connection.rollback()
+            raise

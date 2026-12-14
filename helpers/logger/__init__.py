@@ -7,10 +7,12 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 
-streamHandler = StreamHandler()
-streamHandler.setFormatter(formatter)
-logger.addHandler(streamHandler)
+file_handler = RotatingFileHandler(
+    "app.log", maxBytes=100000, backupCount=3)
+file_handler.setFormatter(formatter)
 
-fileHandler = RotatingFileHandler('app.log', maxBytes=10000, backupCount=3)
-fileHandler.setFormatter(formatter)
-logger.addHandler(fileHandler)
+console_handler = StreamHandler()
+console_handler.setFormatter(formatter)
+
+logger.addHandler(file_handler)
+logger.addHandler(console_handler)

@@ -1,4 +1,6 @@
-from helpers.logger import logger
+import math
+
+from models.paginacao import PAGE_DEFAULT, PER_PAGE_DEFAULT
 from repositories.InstituicaoEnsinoRepository import InstituicaoEnsinoRepository
 
 
@@ -6,33 +8,37 @@ class InstituicaoEnsinoService():
     def __init__(self):
         self.instituicaoEnsinoRepository = InstituicaoEnsinoRepository()
 
-    def get_all(self, page=1, limit=100):
-        logger.info("Recuperando a lista de instituições no banco de dados")
-        return self.instituicaoEnsinoRepository.getInstituicoes(page, limit)
+    def get_all(self, page=PAGE_DEFAULT, per_page=PER_PAGE_DEFAULT):
+        offset = (page - 1) * per_page
+        itens = self.instituicaoEnsinoRepository.getInstituicoes(per_page, offset)
+        total = self.instituicaoEnsinoRepository.countInstituicoes()
+        return {
+            "data": itens,
+            "pagination": {
+                "page": page,
+                "per_page": per_page,
+                "total": total,
+                "total_pages": math.ceil(total / per_page) if total else 0
+            }
+        }
 
     def get_by_id(self, id):
-        return self.instituicaoEnsinoRepository.getInstituicao(id)
+        instituicao = self.instituicaoEnsinoRepository.getInstituicao(id)
+        if instituicao is None:
+            instituicao = self.instituicaoEnsinoRepository.getInstituicaoByCodigo(id)
+        return instituicao
 
     def create(self, data):
-        return self.instituicaoEnsinoRepository.createInstituicao(data)
+        return self.instituicaoEnsinoRepository.inserirInstituicao(data)
 
     def update(self, id, data):
-        return self.instituicaoEnsinoRepository.updateInstituicao(id, data)
+        instituicao = self.instituicaoEnsinoRepository.getInstituicao(id)
+        if instituicao is None:
+            return None
+        return self.instituicaoEnsinoRepository.atualizarInstituicao(id, data)
 
     def delete(self, id):
-        return self.instituicaoEnsinoRepository.deleteInstituicao(id)
-
-    def get_all_json(self):
-        return self.instituicaoEnsinoRepository.getInstituicoesJson()
-
-    def get_by_id_json(self, id):
-        return self.instituicaoEnsinoRepository.getInstituicaoJson(id)
-
-    def create_json(self, data):
-        return self.instituicaoEnsinoRepository.createInstituicaoJson(data)
-
-    def update_json(self, id, data):
-        return self.instituicaoEnsinoRepository.updateInstituicaoJson(id, data)
-
-    def delete_json(self, id):
-        return self.instituicaoEnsinoRepository.deleteInstituicaoJson(id)
+        instituicao = self.instituicaoEnsinoRepository.getInstituicao(id)
+        if instituicao is None:
+            return False
+        return self.instituicaoEnsinoRepository.softDeleteInstituicao(id)

@@ -1,0 +1,492 @@
+[
+  {
+    "co_entidade": "25007556",
+    "co_curso": 99999,
+    "nome": "Ensino Médio - Curso Normal/Magistério",
+    "codigo_area": 999,
+    "nome_area": "Ensino Médio - Curso Normal/Magistério",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 109
+  },
+  {
+    "co_entidade": "25072692",
+    "co_curso": 6073,
+    "nome": "Informática",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 79
+  },
+  {
+    "co_entidade": "25073214",
+    "co_curso": 6073,
+    "nome": "Informática",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 23
+  },
+  {
+    "co_entidade": "25092871",
+    "co_curso": 4050,
+    "nome": "Administração",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 191
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 1005,
+    "nome": "Controle Ambiental",
+    "codigo_area": 1,
+    "nome_area": "Ambiente e saúde",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 163
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 1007,
+    "nome": "Equipamentos Biomédicos",
+    "codigo_area": 1,
+    "nome_area": "Ambiente e saúde",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 90
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 3039,
+    "nome": "Eletrônica",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 259
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 3040,
+    "nome": "Eletrotécnica",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 371
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 3043,
+    "nome": "Mecânica",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 192
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 4053,
+    "nome": "Contabilidade",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 84
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 4060,
+    "nome": "Secretariado",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 121
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 5068,
+    "nome": "Eventos",
+    "codigo_area": 5,
+    "nome_area": "Turismo, hospitalidade e lazer",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 72
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 6073,
+    "nome": "Informática",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 111
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 7085,
+    "nome": "Edificações",
+    "codigo_area": 7,
+    "nome_area": "Infraestrutura",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 335
+  },
+  {
+    "co_entidade": "25096850",
+    "co_curso": 10144,
+    "nome": "Instrumento Musical (nome do instrumento)",
+    "codigo_area": 10,
+    "nome_area": "Produção cultural e design",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 173
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 1006,
+    "nome": "Enfermagem",
+    "codigo_area": 1,
+    "nome_area": "Ambiente e saúde",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 17
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 1008,
+    "nome": "Estética",
+    "codigo_area": 1,
+    "nome_area": "Ambiente e saúde",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 72
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 1016,
+    "nome": "Meio Ambiente",
+    "codigo_area": 1,
+    "nome_area": "Ambiente e saúde",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 74
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 1018,
+    "nome": "Nutrição e Dietética",
+    "codigo_area": 1,
+    "nome_area": "Ambiente e saúde",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 134
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 2034,
+    "nome": "Secretaria Escolar",
+    "codigo_area": 2,
+    "nome_area": "Desenvolvimento educacional e social",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 222
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 3036,
+    "nome": "Automação Industrial",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 101
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 3037,
+    "nome": "Eletroeletrônica",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 38
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 3039,
+    "nome": "Eletrônica",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 55
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 3040,
+    "nome": "Eletrotécnica",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 241
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 3043,
+    "nome": "Mecânica",
+    "codigo_area": 3,
+    "nome_area": "Controle e processos industriais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 123
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 4050,
+    "nome": "Administração",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 480
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 4053,
+    "nome": "Contabilidade",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 128
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 4056,
+    "nome": "Logística",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 46
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 4057,
+    "nome": "Marketing",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 46
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 4059,
+    "nome": "Recursos Humanos",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 182
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 4064,
+    "nome": "Transações Imobiliárias",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 34
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 4065,
+    "nome": "Vendas",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 52
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 5069,
+    "nome": "Guia de Turismo",
+    "codigo_area": 5,
+    "nome_area": "Turismo, hospitalidade e lazer",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 29
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 6073,
+    "nome": "Informática",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 36
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 6074,
+    "nome": "Informática para Internet",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 19
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 6075,
+    "nome": "Manutenção e Suporte em Informática",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 21
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 6076,
+    "nome": "Programação de Jogos Digitais",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 22
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 6077,
+    "nome": "Redes de Computadores",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 25
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 6081,
+    "nome": "Computação Gráfica",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 34
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 6082,
+    "nome": "Desenvolvimento de Sistemas",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 80
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 7085,
+    "nome": "Edificações",
+    "codigo_area": 7,
+    "nome_area": "Infraestrutura",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 223
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 12173,
+    "nome": "Agronegócio",
+    "codigo_area": 12,
+    "nome_area": "Recursos naturais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 92
+  },
+  {
+    "co_entidade": "25133683",
+    "co_curso": 13182,
+    "nome": "Segurança do Trabalho",
+    "codigo_area": 13,
+    "nome_area": "Segurança",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 227
+  },
+  {
+    "co_entidade": "25137409",
+    "co_curso": 4050,
+    "nome": "Administração",
+    "codigo_area": 4,
+    "nome_area": "Gestão e negócios",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 27
+  },
+  {
+    "co_entidade": "25137409",
+    "co_curso": 6073,
+    "nome": "Informática",
+    "codigo_area": 6,
+    "nome_area": "Informação e comunicação",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 244
+  },
+  {
+    "co_entidade": "25137409",
+    "co_curso": 7085,
+    "nome": "Edificações",
+    "codigo_area": 7,
+    "nome_area": "Infraestrutura",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 245
+  },
+  {
+    "co_entidade": "25137409",
+    "co_curso": 11166,
+    "nome": "Petróleo e Gás",
+    "codigo_area": 11,
+    "nome_area": "Produção industrial",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 229
+  },
+  {
+    "co_entidade": "25137409",
+    "co_curso": 11175,
+    "nome": "Química",
+    "codigo_area": 11,
+    "nome_area": "Produção industrial",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 245
+  },
+  {
+    "co_entidade": "25137409",
+    "co_curso": 12181,
+    "nome": "Mineração",
+    "codigo_area": 12,
+    "nome_area": "Recursos naturais",
+    "ano_censo": 2025,
+    "quantidade_cursos": 1,
+    "quantidade_matriculas": 231
+  }
+]

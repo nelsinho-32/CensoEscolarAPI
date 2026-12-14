@@ -1,5 +1,7 @@
-from flask import Blueprint, request, jsonify
+from flask import request
+from psycopg2 import Error as DatabaseError
 from marshmallow import ValidationError
+from flask_restful import Resource
 
 from models.usuario import UsuarioSchema
 from services.UsuarioService import UsuarioService
@@ -8,54 +10,54 @@ from helpers.logger import logger
 usuarioSchema = UsuarioSchema()
 usuariosSchema = UsuarioSchema(many=True)
 
-usuario_bp = Blueprint('usuarios', __name__, url_prefix='/usuarios')
+
+class UsuariosResource(Resource):
+    def get(self):
+        try:
+            logger.info("Listando usuários")
+            usuarios = UsuarioService().get_all()
+            return usuariosSchema.dump(usuarios), 200
+        except DatabaseError:
+            return {"mensagem": "Problema ao estabelecer a conexão"}, 500
+
+    def post(self):
+        try:
+            data = usuarioSchema.load(request.get_json())
+            usuario = UsuarioService().create(data)
+            return usuarioSchema.dump(usuario), 201
+        except ValidationError as err:
+            return {"erro": "Dados inválidos", "campos": err.messages}, 400
+        except DatabaseError:
+            return {"mensagem": "Problema ao estabelecer a conexão"}, 500
 
 
-@usuario_bp.get("/")
-def get_all_usuarios():
-    logger.info("Listando usuários")
-    service = UsuarioService()
-    usuarios = service.get_all()
-    return jsonify(usuariosSchema.dump(usuarios)), 200
+class UsuarioResource(Resource):
+    def get(self, id):
+        try:
+            usuario = UsuarioService().get_by_id(id)
+            if usuario is None:
+                return {"mensagem": "Usuário não encontrado"}, 404
+            return usuarioSchema.dump(usuario), 200
+        except DatabaseError:
+            return {"mensagem": "Problema ao estabelecer a conexão"}, 500
 
+    def put(self, id):
+        try:
+            data = usuarioSchema.load(request.get_json())
+            usuario = UsuarioService().update(id, data)
+            if usuario is None:
+                return {"mensagem": "Usuário não encontrado"}, 404
+            return usuarioSchema.dump(usuario), 200
+        except ValidationError as err:
+            return {"erro": "Dados inválidos", "campos": err.messages}, 400
+        except DatabaseError:
+            return {"mensagem": "Problema ao estabelecer a conexão"}, 500
 
-@usuario_bp.get("/<int:id>")
-def get_usuario_by_id(id):
-    service = UsuarioService()
-    usuario = service.get_by_id(id)
-    if usuario is None:
-        return {"mensagem": "Usuário não encontrado"}, 404
-    return jsonify(usuarioSchema.dump(usuario)), 200
-
-
-@usuario_bp.post("/")
-def post_usuario():
-    try:
-        data = usuarioSchema.load(request.get_json())
-        service = UsuarioService()
-        usuario = service.create(data)
-        return jsonify(usuarioSchema.dump(usuario)), 201
-    except ValidationError as err:
-        return {"erro": "Dados inválidos", "campos": err.messages}, 400
-
-
-@usuario_bp.put("/<int:id>")
-def put_usuario(id):
-    try:
-        data = usuarioSchema.load(request.get_json())
-        service = UsuarioService()
-        usuario = service.update(id, data)
-        if usuario is None:
-            return {"mensagem": "Usuário não encontrado"}, 404
-        return jsonify(usuarioSchema.dump(usuario)), 200
-    except ValidationError as err:
-        return {"erro": "Dados inválidos", "campos": err.messages}, 400
-
-
-@usuario_bp.delete("/<int:id>")
-def delete_usuario(id):
-    service = UsuarioService()
-    removido = service.delete(id)
-    if not removido:
-        return {"mensagem": "Usuário não encontrado"}, 404
-    return {"mensagem": "Usuário removido com sucesso"}, 200
+    def delete(self, id):
+        try:
+            removido = UsuarioService().delete(id)
+            if not removido:
+                return {"mensagem": "Usuário não encontrado"}, 404
+            return "", 204
+        except DatabaseError:
+            return {"mensagem": "Problema ao estabelecer a conexão"}, 500
