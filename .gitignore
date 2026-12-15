@@ -1,2 +1,6 @@
 __pycache__/*
+*.pyc
 venv
+.venv
+.env
+microdados_censo_escolar_2025/dados/*.csv
